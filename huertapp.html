@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌻 HuertApp</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌻</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --soil: #3d2b1f;
+      --bark: #6b4226;
+      --moss: #4a6741;
+      --leaf: #7cb07a;
+      --sky: #c8dfc4;
+      --cream: #f5f0e8;
+      --petal: #e8c4a0;
+      --fog: #b5a898;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--soil); min-height: 100vh; }
+    .app { max-width: 720px; margin: 0 auto; padding: 0 0 80px; }
+
+    .config-banner {
+      background: #fff8e8; border-bottom: 1.5px solid var(--petal);
+      padding: 12px 24px; font-size: 13px; color: var(--bark);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .config-banner a { color: var(--moss); font-weight: 500; }
+    .config-banner.hidden { display: none; }
+
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fog); display: inline-block; margin-right: 6px; transition: background 0.3s; }
+    .sync-dot.online  { background: var(--leaf); }
+    .sync-dot.syncing { background: #e8a838; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    header {
+      padding: 22px 24px 18px; border-bottom: 1.5px solid var(--petal);
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--cream); position: sticky; top: 0; z-index: 10;
+    }
+    .logo { font-family: 'Fraunces', serif; font-size: 26px; font-weight: 600; color: var(--bark); letter-spacing: -0.5px; }
+    .logo span { color: var(--moss); }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .sync-label { font-size: 12px; color: var(--fog); display: flex; align-items: center; }
+    .header-actions { display: flex; gap: 8px; }
+
+    .btn-icon { background: none; border: 1px solid var(--petal); border-radius: 8px; padding: 7px 12px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--bark); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: background 0.15s; }
+    .btn-icon:hover { background: var(--petal); }
+
+    .tabs { display: flex; padding: 0 24px; border-bottom: 1px solid var(--petal); background: var(--cream); }
+    .tab { padding: 12px 16px; font-size: 13px; font-weight: 500; color: var(--fog); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color 0.15s, border-color 0.15s; background: none; border-top: none; border-left: none; border-right: none; font-family: 'DM Sans', sans-serif; }
+    .tab.active { color: var(--bark); border-bottom-color: var(--bark); }
+    .tab:hover:not(.active) { color: var(--soil); }
+
+    .main { padding: 20px 24px; }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .section-title { font-family: 'Fraunces', serif; font-size: 20px; font-weight: 400; color: var(--bark); font-style: italic; }
+
+    .btn-primary { background: var(--moss); color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+    .btn-primary:hover { background: var(--soil); }
+    .btn-primary:active { transform: scale(0.97); }
+
+    .task-card { background: #fff; border: 1px solid var(--petal); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 12px; animation: slideIn 0.2s ease; }
+    @keyframes slideIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+    .task-card.done { opacity: 0.55; background: var(--cream); }
+
+    .task-check { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--petal); cursor: pointer; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: background 0.15s, border-color 0.15s; background: none; }
+    .task-check:hover { border-color: var(--leaf); }
+    .task-check.checked { background: var(--leaf); border-color: var(--leaf); }
+    .task-check.checked::after { content: '✓'; color: #fff; font-size: 12px; font-weight: 600; }
+
+    .task-body { flex: 1; min-width: 0; }
+    .task-title { font-size: 15px; font-weight: 500; color: var(--soil); margin-bottom: 4px; line-height: 1.4; }
+    .task-card.done .task-title { text-decoration: line-through; color: var(--fog); }
+    .task-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 500; white-space: nowrap; }
+    .badge-cat { background: var(--sky); color: var(--moss); }
+    .badge-person { background: var(--petal); color: var(--bark); }
+
+    .task-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .btn-small { background: none; border: 1px solid var(--petal); border-radius: 6px; padding: 4px 8px; font-size: 12px; cursor: pointer; color: var(--fog); font-family: 'DM Sans', sans-serif; transition: background 0.15s, color 0.15s; }
+    .btn-small:hover { background: #fde8e8; color: #c0392b; border-color: #f5c6c6; }
+
+    .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; }
+    .filter-chip { padding: 5px 12px; border-radius: 20px; border: 1px solid var(--petal); background: none; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; color: var(--bark); transition: background 0.15s; }
+    .filter-chip.active { background: var(--bark); color: #fff; border-color: var(--bark); }
+    .filter-chip:hover:not(.active) { background: var(--petal); }
+
+    .empty { text-align: center; padding: 40px 0; color: var(--fog); font-style: italic; font-family: 'Fraunces', serif; font-size: 16px; }
+
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(61,43,31,0.45); z-index: 100; align-items: center; justify-content: center; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--cream); border-radius: 16px; padding: 28px; width: 440px; max-width: calc(100vw - 32px); border: 1px solid var(--petal); animation: modalIn 0.2s ease; max-height: 90vh; overflow-y: auto; }
+    @keyframes modalIn { from { opacity:0; transform:scale(0.96) translateY(8px); } to { opacity:1; transform:scale(1) translateY(0); } }
+    .modal-title { font-family: 'Fraunces', serif; font-size: 20px; font-weight: 600; color: var(--bark); margin-bottom: 20px; }
+
+    .form-group { margin-bottom: 14px; }
+    .form-label { font-size: 12px; font-weight: 500; color: var(--bark); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 6px; }
+    .form-input { width: 100%; padding: 9px 12px; border: 1px solid var(--petal); border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 14px; background: #fff; color: var(--soil); outline: none; transition: border-color 0.15s; }
+    .form-input:focus { border-color: var(--moss); }
+    .form-select { width: 100%; padding: 9px 12px; border: 1px solid var(--petal); border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 14px; background: #fff; color: var(--soil); outline: none; appearance: none; cursor: pointer; }
+
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+    .btn-cancel { background: none; border: 1px solid var(--petal); border-radius: 8px; padding: 8px 16px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--bark); cursor: pointer; }
+    .btn-cancel:hover { background: var(--petal); }
+
+    .huerti-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .huerti-card { background: #fff; border: 1px solid var(--petal); border-radius: 12px; padding: 16px 12px; text-align: center; position: relative; }
+    .huerti-emoji { font-size: 32px; margin-bottom: 8px; }
+    .huerti-name { font-size: 14px; font-weight: 500; color: var(--soil); }
+    .huerti-tasks { font-size: 11px; color: var(--fog); margin-top: 4px; }
+    .btn-del-huerti { position: absolute; top: 6px; right: 6px; background: none; border: none; cursor: pointer; font-size: 14px; color: var(--fog); opacity: 0; transition: opacity 0.15s; padding: 2px; }
+    .huerti-card:hover .btn-del-huerti { opacity: 1; }
+
+    .stats-row { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .stat-pill { background: #fff; border: 1px solid var(--petal); border-radius: 20px; padding: 6px 14px; font-size: 13px; color: var(--bark); }
+    .stat-pill strong { color: var(--moss); }
+
+    .view-hidden { display: none; }
+    .person-select-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .person-chip { padding: 6px 12px; border-radius: 20px; border: 1px solid var(--petal); background: none; font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; color: var(--bark); transition: background 0.15s; }
+    .person-chip.selected { background: var(--petal); border-color: var(--bark); }
+    .person-chip:hover:not(.selected) { background: #faf5ef; }
+
+    .config-step { display: flex; gap: 12px; margin-bottom: 16px; font-size: 14px; line-height: 1.6; color: var(--soil); }
+    .config-step-num { background: var(--moss); color: #fff; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; margin-top: 2px; }
+    .config-step a { color: var(--moss); }
+    .config-fields { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+    .config-field-label { font-size: 11px; font-weight: 500; color: var(--bark); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px; }
+    code { font-size: 11px; background: #fff; padding: 6px 8px; border-radius: 6px; display: block; margin-top: 6px; border: 1px solid var(--petal); font-family: monospace; }
+
+    @media (max-width: 500px) {
+      header { padding: 16px; }
+      .logo { font-size: 22px; }
+      .main { padding: 16px; }
+      .tabs { padding: 0 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="config-banner" class="config-banner">
+  ⚠️ Firebase no está configurado — los datos solo se guardan en este navegador.
+  <a href="#" onclick="openModal('config'); return false;">Configurar base de datos compartida →</a>
+</div>
+
+<div class="app">
+  <header>
+    <div class="logo">🌻 Huert<span>App</span></div>
+    <div class="header-right">
+      <span class="sync-label">
+        <span class="sync-dot" id="sync-dot"></span>
+        <span id="sync-label-text">local</span>
+      </span>
+      <div class="header-actions">
+        <button class="btn-icon" onclick="openModal('task')">＋ Tarea</button>
+        <button class="btn-icon" onclick="showView('huertis')">👤 Huertis</button>
+        <button class="btn-icon" onclick="openModal('config')" title="Firebase">⚙️</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('pendientes', this)">Pendientes</button>
+    <button class="tab" onclick="switchTab('hechas', this)">Hechas</button>
+    <button class="tab" onclick="switchTab('todas', this)">Todas</button>
+  </div>
+
+  <div class="main" id="view-tareas">
+    <div class="stats-row" id="stats-row"></div>
+    <div class="filter-bar" id="filter-bar"></div>
+    <div id="task-list"></div>
+  </div>
+
+  <div class="main view-hidden" id="view-huertis">
+    <div class="section-header">
+      <div class="section-title">Las huertis</div>
+      <button class="btn-primary" onclick="openModal('huerti')">＋ Añadir huerti</button>
+    </div>
+    <div class="huerti-grid" id="huerti-grid"></div>
+    <div style="margin-top:28px">
+      <div class="section-header">
+        <div class="section-title" style="font-size:15px">Volver a tareas</div>
+        <button class="btn-icon" onclick="showView('tareas')">← Tareas</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Tarea -->
+<div class="modal-backdrop" id="modal-task">
+  <div class="modal">
+    <div class="modal-title" id="modal-task-title">Nueva tarea</div>
+    <div class="form-group">
+      <label class="form-label">Nombre de la tarea</label>
+      <input class="form-input" id="task-name-input" placeholder="¿Qué hay que hacer?" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Categoría (opcional)</label>
+      <select class="form-select" id="task-cat-input">
+        <option value="">— Sin categoría —</option>
+        <option value="🌱 Cultivo">🌱 Cultivo</option>
+        <option value="🧹 Limpieza">🧹 Limpieza</option>
+        <option value="⚒️ Construcción">⚒️ Construcción</option>
+        <option value="🤳🏿 Comunicación">🤳🏿 Comunicación</option>
+        <option value="🥳 Fiesta">🥳 Fiesta</option>
+        <option value="📢 Movilización">📢 Movilización</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Asignar a (opcional)</label>
+      <div class="person-select-grid" id="person-select-grid"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModals()">Cancelar</button>
+      <button class="btn-primary" onclick="saveTask()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Huerti -->
+<div class="modal-backdrop" id="modal-huerti">
+  <div class="modal">
+    <div class="modal-title">Añadir huerti</div>
+    <div class="form-group">
+      <label class="form-label">Emoji</label>
+      <input class="form-input" id="huerti-emoji-input" placeholder="🌿" maxlength="4" style="font-size:20px;width:70px;" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Nombre</label>
+      <input class="form-input" id="huerti-name-input" placeholder="Nombre" />
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModals()">Cancelar</button>
+      <button class="btn-primary" onclick="saveHuerti()">Añadir</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Config Firebase -->
+<div class="modal-backdrop" id="modal-config">
+  <div class="modal">
+    <div class="modal-title">⚙️ Conectar base de datos</div>
+
+    <div class="config-step">
+      <div class="config-step-num">1</div>
+      <div>Ve a <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a>, crea un proyecto nuevo (gratis) y añade una <strong>app web</strong>.</div>
+    </div>
+    <div class="config-step">
+      <div class="config-step-num">2</div>
+      <div>En el menú lateral abre <strong>Firestore Database</strong> → Crear base de datos → modo producción → elige cualquier región.</div>
+    </div>
+    <div class="config-step">
+      <div class="config-step-num">3</div>
+      <div>
+        En la pestaña <strong>Reglas</strong> de Firestore, sustituye el contenido por:
+        <code>rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}</code>
+        <span style="font-size:11px;color:var(--fog)">Vale para empezar; puedes añadir autenticación más adelante.</span>
+      </div>
+    </div>
+    <div class="config-step">
+      <div class="config-step-num">4</div>
+      <div>En <strong>Configuración del proyecto → General</strong> copia los datos de tu app web y pégalos aquí:</div>
+    </div>
+
+    <div class="config-fields">
+      <div>
+        <label class="config-field-label">apiKey</label>
+        <input class="form-input" id="cfg-apiKey" placeholder="AIzaSy…" />
+      </div>
+      <div>
+        <label class="config-field-label">authDomain</label>
+        <input class="form-input" id="cfg-authDomain" placeholder="mi-huerta.firebaseapp.com" />
+      </div>
+      <div>
+        <label class="config-field-label">projectId</label>
+        <input class="form-input" id="cfg-projectId" placeholder="mi-huerta" />
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModals()">Cancelar</button>
+      <button class="btn-primary" onclick="saveFirebaseConfig()">Conectar 🌱</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+  import {
+    getFirestore, collection, onSnapshot,
+    addDoc, updateDoc, deleteDoc, doc, setDoc
+  } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+  const LOCAL_KEY = 'huertapp_v2';
+  const CFG_KEY   = 'huertapp_firebase_cfg';
+
+  const defaultHuertis = [
+    { id: 'h1', emoji: '🦆', name: 'Olga' },
+    { id: 'h2', emoji: '🌺', name: 'Flor' },
+    { id: 'h3', emoji: '🐦', name: 'Rubencejo' },
+    { id: 'h4', emoji: '🐌', name: 'Carlos' }
+  ];
+  const defaultTasks = [
+    { id: 't1', name: 'Regar los tomates',            cat: '🌱 Cultivo',  person: 'h1', done: false, createdAt: 1 },
+    { id: 't2', name: 'Limpiar el camino de entrada', cat: '🧹 Limpieza', person: 'h4', done: false, createdAt: 2 },
+    { id: 't3', name: 'Organizar la fiesta de la cosecha', cat: '🥳 Fiesta', person: 'h2', done: true, createdAt: 3 },
+  ];
+
+  function loadLocal() {
+    try { const r = localStorage.getItem(LOCAL_KEY); return r ? JSON.parse(r) : { huertis: defaultHuertis, tasks: defaultTasks }; }
+    catch(e) { return { huertis: defaultHuertis, tasks: defaultTasks }; }
+  }
+  function saveLocal() { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch(e) {} }
+  function loadCfg()   { try { const r = localStorage.getItem(CFG_KEY); return r ? JSON.parse(r) : null; } catch(e) { return null; } }
+
+  let state = loadLocal();
+  let db = null;
+
+  // ── Firebase ──────────────────────────────────────────────────────────────
+  async function connectFirebase(cfg) {
+    setSyncState('syncing');
+    try {
+      const existing = getApps().find(a => a.name === 'huertapp');
+      const app = existing || initializeApp(cfg, 'huertapp');
+      db = getFirestore(app);
+
+      onSnapshot(collection(db, 'tasks'), snap => {
+        state.tasks = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
+        saveLocal(); render(); setSyncState('online');
+      });
+
+      onSnapshot(collection(db, 'huertis'), async snap => {
+        if (snap.empty) {
+          for (const h of defaultHuertis) {
+            const { id, ...data } = h;
+            await setDoc(doc(db, 'huertis', id), data);
+          }
+        } else {
+          state.huertis = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          saveLocal(); render();
+        }
+      });
+
+      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+      document.getElementById('config-banner').classList.add('hidden');
+    } catch(err) {
+      setSyncState('error');
+      alert('Error al conectar con Firebase:\n' + err.message);
+    }
+  }
+
+  function setSyncState(s) {
+    const dot   = document.getElementById('sync-dot');
+    const label = document.getElementById('sync-label-text');
+    dot.className = 'sync-dot';
+    if (s === 'online')  { dot.classList.add('online');  label.textContent = 'sincronizado'; }
+    if (s === 'syncing') { dot.classList.add('syncing'); label.textContent = 'conectando…'; }
+    if (s === 'error')   { label.textContent = 'error de conexión'; }
+    if (s === 'local')   { label.textContent = 'solo local'; }
+  }
+
+  // ── CRUD ──────────────────────────────────────────────────────────────────
+  async function dbAddTask(data) {
+    if (db) { await addDoc(collection(db, 'tasks'), data); return; }
+    state.tasks.unshift({ ...data, id: 't'+Date.now() }); saveLocal(); render();
+  }
+  async function dbUpdateTask(id, data) {
+    if (db) { await updateDoc(doc(db, 'tasks', id), data); return; }
+    const t = state.tasks.find(t => t.id === id);
+    if (t) Object.assign(t, data); saveLocal(); render();
+  }
+  async function dbDeleteTask(id) {
+    if (db) { await deleteDoc(doc(db, 'tasks', id)); return; }
+    state.tasks = state.tasks.filter(t => t.id !== id); saveLocal(); render();
+  }
+  async function dbAddHuerti(data) {
+    if (db) { await addDoc(collection(db, 'huertis'), data); return; }
+    state.huertis.push({ ...data, id: 'h'+Date.now() }); saveLocal(); render();
+  }
+  async function dbDeleteHuerti(id) {
+    if (db) {
+      await deleteDoc(doc(db, 'huertis', id));
+      const toUpdate = state.tasks.filter(t => t.person === id);
+      await Promise.all(toUpdate.map(t => updateDoc(doc(db, 'tasks', t.id), { person: '' })));
+      return;
+    }
+    state.huertis = state.huertis.filter(h => h.id !== id);
+    state.tasks.forEach(t => { if (t.person === id) t.person = ''; });
+    saveLocal(); render();
+  }
+
+  // ── Render ────────────────────────────────────────────────────────────────
+  let currentTab = 'pendientes';
+  let activeCatFilter = '', activePersonFilter = '';
+  let editingTaskId = null;
+  window._selectedPerson = '';
+
+  const getH = id => state.huertis.find(h => h.id === id);
+
+  function renderStats() {
+    const total = state.tasks.length, done = state.tasks.filter(t => t.done).length;
+    document.getElementById('stats-row').innerHTML = `
+      <div class="stat-pill">Total: <strong>${total}</strong></div>
+      <div class="stat-pill">Pendientes: <strong>${total-done}</strong></div>
+      <div class="stat-pill">Hechas: <strong>${done}</strong></div>`;
+  }
+
+  function renderFilters() {
+    const cats    = [...new Set(state.tasks.map(t => t.cat).filter(Boolean))];
+    const persons = [...new Set(state.tasks.map(t => t.person).filter(Boolean))];
+    let h = `<button class="filter-chip ${!activeCatFilter&&!activePersonFilter?'active':''}" onclick="setFilter('','')">Todas</button>`;
+    cats.forEach(c => {
+      const s = c.replace(/'/g,"\\'");
+      h += `<button class="filter-chip ${activeCatFilter===c?'active':''}" onclick="setFilter('cat','${s}')">${c}</button>`;
+    });
+    persons.forEach(pid => {
+      const p = getH(pid);
+      if (p) h += `<button class="filter-chip ${activePersonFilter===pid?'active':''}" onclick="setFilter('person','${pid}')">${p.emoji} ${p.name}</button>`;
+    });
+    document.getElementById('filter-bar').innerHTML = h;
+  }
+
+  function renderTasks() {
+    let tasks = [...state.tasks];
+    if (currentTab === 'pendientes') tasks = tasks.filter(t => !t.done);
+    if (currentTab === 'hechas')     tasks = tasks.filter(t =>  t.done);
+    if (activeCatFilter)    tasks = tasks.filter(t => t.cat    === activeCatFilter);
+    if (activePersonFilter) tasks = tasks.filter(t => t.person === activePersonFilter);
+    const el = document.getElementById('task-list');
+    if (!tasks.length) { el.innerHTML = `<div class="empty">Nada por aquí… ¡la huerta descansa!</div>`; return; }
+    el.innerHTML = tasks.map(task => {
+      const p    = task.person ? getH(task.person) : null;
+      const safe = task.name.replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      return `<div class="task-card ${task.done?'done':''}">
+        <button class="task-check ${task.done?'checked':''}" onclick="toggleTask('${task.id}')"></button>
+        <div class="task-body">
+          <div class="task-title">${safe}</div>
+          <div class="task-meta">
+            ${task.cat ? `<span class="badge badge-cat">${task.cat}</span>` : ''}
+            ${p        ? `<span class="badge badge-person">${p.emoji} ${p.name}</span>` : ''}
+          </div>
+        </div>
+        <div class="task-actions">
+          <button class="btn-small" onclick="editTask('${task.id}')">✏️</button>
+          <button class="btn-small" onclick="deleteTask('${task.id}')">✕</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderHuertis() {
+    const el = document.getElementById('huerti-grid');
+    if (!state.huertis.length) { el.innerHTML = `<div class="empty">Sin huertis todavía…</div>`; return; }
+    el.innerHTML = state.huertis.map(h => {
+      const n = state.tasks.filter(t => t.person === h.id && !t.done).length;
+      return `<div class="huerti-card">
+        <button class="btn-del-huerti" onclick="deleteHuerti('${h.id}')">✕</button>
+        <div class="huerti-emoji">${h.emoji}</div>
+        <div class="huerti-name">${h.name}</div>
+        <div class="huerti-tasks">${n} tarea${n!==1?'s':''} pendiente${n!==1?'s':''}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderPersonGrid(sel) {
+    document.getElementById('person-select-grid').innerHTML =
+      `<button class="person-chip ${!sel?'selected':''}" onclick="selectPerson('')">Sin asignar</button>` +
+      state.huertis.map(h =>
+        `<button class="person-chip ${sel===h.id?'selected':''}" onclick="selectPerson('${h.id}')">${h.emoji} ${h.name}</button>`
+      ).join('');
+  }
+
+  function render() { renderStats(); renderFilters(); renderTasks(); }
+
+  // ── Funciones globales ────────────────────────────────────────────────────
+  window.setFilter = (type, val) => {
+    activeCatFilter = ''; activePersonFilter = '';
+    if (type==='cat')    activeCatFilter    = val;
+    if (type==='person') activePersonFilter = val;
+    renderFilters(); renderTasks();
+  };
+
+  window.selectPerson = id => { window._selectedPerson = id; renderPersonGrid(id); };
+
+  window.openModal = type => {
+    if (type === 'task') {
+      editingTaskId = null;
+      document.getElementById('modal-task-title').textContent = 'Nueva tarea';
+      document.getElementById('task-name-input').value = '';
+      document.getElementById('task-cat-input').value  = '';
+      window._selectedPerson = '';
+      renderPersonGrid('');
+      document.getElementById('modal-task').classList.add('open');
+      setTimeout(() => document.getElementById('task-name-input').focus(), 50);
+    } else if (type === 'huerti') {
+      document.getElementById('huerti-emoji-input').value = '';
+      document.getElementById('huerti-name-input').value  = '';
+      document.getElementById('modal-huerti').classList.add('open');
+      setTimeout(() => document.getElementById('huerti-emoji-input').focus(), 50);
+    } else if (type === 'config') {
+      const cfg = loadCfg();
+      if (cfg) {
+        document.getElementById('cfg-apiKey').value     = cfg.apiKey     || '';
+        document.getElementById('cfg-authDomain').value = cfg.authDomain || '';
+        document.getElementById('cfg-projectId').value  = cfg.projectId  || '';
+      }
+      document.getElementById('modal-config').classList.add('open');
+    }
+  };
+
+  window.closeModals = () => document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+
+  window.editTask = id => {
+    const task = state.tasks.find(t => t.id === id);
+    if (!task) return;
+    editingTaskId = id;
+    document.getElementById('modal-task-title').textContent = 'Editar tarea';
+    document.getElementById('task-name-input').value = task.name;
+    document.getElementById('task-cat-input').value  = task.cat || '';
+    window._selectedPerson = task.person || '';
+    renderPersonGrid(window._selectedPerson);
+    document.getElementById('modal-task').classList.add('open');
+    setTimeout(() => document.getElementById('task-name-input').focus(), 50);
+  };
+
+  window.saveTask = async () => {
+    const name = document.getElementById('task-name-input').value.trim();
+    if (!name) { document.getElementById('task-name-input').focus(); return; }
+    const cat = document.getElementById('task-cat-input').value;
+    const person = window._selectedPerson;
+    if (editingTaskId) {
+      await dbUpdateTask(editingTaskId, { name, cat, person });
+    } else {
+      await dbAddTask({ name, cat, person, done: false, createdAt: Date.now() });
+    }
+    closeModals();
+  };
+
+  window.saveHuerti = async () => {
+    const emoji = document.getElementById('huerti-emoji-input').value.trim() || '🌿';
+    const name  = document.getElementById('huerti-name-input').value.trim();
+    if (!name) { document.getElementById('huerti-name-input').focus(); return; }
+    await dbAddHuerti({ emoji, name });
+    closeModals();
+  };
+
+  window.saveFirebaseConfig = async () => {
+    const cfg = {
+      apiKey:     document.getElementById('cfg-apiKey').value.trim(),
+      authDomain: document.getElementById('cfg-authDomain').value.trim(),
+      projectId:  document.getElementById('cfg-projectId').value.trim(),
+    };
+    if (!cfg.apiKey || !cfg.projectId) { alert('Rellena al menos apiKey y projectId.'); return; }
+    closeModals();
+    await connectFirebase(cfg);
+  };
+
+  window.toggleTask   = id => dbUpdateTask(id, { done: !(state.tasks.find(t=>t.id===id)?.done) });
+  window.deleteTask   = id => { if(confirm('¿Eliminar esta tarea?')) dbDeleteTask(id); };
+  window.deleteHuerti = id => { if(confirm('¿Eliminar esta huerti? Sus tareas quedarán sin asignar.')) dbDeleteHuerti(id); };
+
+  window.switchTab = (tab, el) => {
+    currentTab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    renderTasks();
+  };
+
+  window.showView = view => {
+    document.getElementById('view-tareas').classList.toggle('view-hidden', view !== 'tareas');
+    document.getElementById('view-huertis').classList.toggle('view-hidden', view !== 'huertis');
+    if (view === 'huertis') renderHuertis();
+  };
+
+  document.querySelectorAll('.modal-backdrop').forEach(bd =>
+    bd.addEventListener('click', e => { if (e.target === bd) closeModals(); })
+  );
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModals(); });
+
+  // Arranque
+  const savedCfg = loadCfg();
+  if (savedCfg) {
+    connectFirebase(savedCfg);
+  } else {
+    setSyncState('local');
+    render();
+  }
+</script>
+</body>
+</html>
